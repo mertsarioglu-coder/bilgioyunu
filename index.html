@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Bilgi Yarışması</title>
+<meta name="claude:search" content="İlkokul çocukları için sınıfta tek ekrandan oynanan Türkçe bilgi yarışması. Hayvan maskotlu takımlar ya da kişiler kategori seçer, dört şıklı soruları süre dolmadan cevaplar, puan toplar ve kürsüye çıkar. Mavi gökyüzü ve yeşil tepelerden oluşan çıkartma görünümlü bir sahnede geçer, süreyi kısalan kırmızı bir kalem gösterir. Kahoot benzeri quiz, trivia oyunu.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Yazı tipi internetten gelir; internet yoksa oyun bilgisayarın kendi yazı tipiyle çalışır. -->
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light;--gok:#4DB8F0;--ink:#1D1A4B;--sari:#FFCB1F;--kirmizi:#D3202F;--mavi:#1457D9;--yesil:#0B7A3E;--mor:#7A2BBF}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--gok);color:var(--ink);font:500 18px/1.35 "Baloo 2","Trebuchet MS","Segoe UI","Noto Sans","DejaVu Sans",sans-serif;overflow-x:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:5px solid var(--ink);outline-offset:3px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{line-height:1.1;font-weight:800}
+
+/* Arkadaki sahne */
+.sahne{position:fixed;top:0;left:0;width:100%;height:100%;overflow:hidden;z-index:-1}
+.sahne svg{position:absolute;overflow:visible;transition:transform .6s}
+.sade .gunes{transform:translate(-9vh,-11vh)}.sade .b1{transform:translateY(-34vh)}
+.gunes{width:34vh;height:34vh;top:-10vh;left:-8vh}
+.bulut{width:26vh;opacity:.95}
+.b1{top:9vh;left:24%}.b2{top:20vh;right:6%;width:34vh}.b3{top:34vh;left:3%;width:20vh}
+.tepe{bottom:0;left:0;width:100%;height:34vh}
+
+/* Düğmeler */
+.d{background:#fff;border-radius:16px;box-shadow:inset 0 -5px 0 rgba(29,26,75,.16);font-weight:800;font-size:clamp(18px,1.35vw,27px);min-height:52px;padding:6px 22px 11px;transition:transform .08s}
+.d:active,.kart:active,.kat:active,.sik:not(:disabled):active{transform:translateY(3px) scale(.985)}
+.ana{background:var(--sari);box-shadow:inset 0 -7px 0 #D99400;font-size:clamp(22px,2.3vw,34px);min-height:66px;padding:8px 34px 15px;border-radius:20px}
+.ana:hover{background:#FFD74D}
+.ikon{width:48px;min-height:48px;padding:0 0 4px;display:flex;align-items:center;justify-content:center;border-radius:14px}
+.ikon svg{width:26px;height:26px}
+.sira{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+
+.ekran{position:relative;height:100%;min-height:560px;display:flex;flex-direction:column;padding:clamp(10px,1.4vw,22px) clamp(12px,2vw,36px)}
+.hy{display:block;overflow:visible}
+
+/* Açılış */
+.acilis{align-items:center;text-align:center}
+.acilis h1{margin-top:clamp(24px,9vh,110px);line-height:1}
+.satir{display:flex;justify-content:center;margin-bottom:1vh}
+.harf{display:block;color:#fff;border:.055em solid #fff;border-radius:.16em;font-size:clamp(28px,8.4vw,118px);width:.98em;height:1.06em;line-height:.98em;margin:0 .03em}
+.harf:nth-child(odd){transform:rotate(-4deg)}.harf:nth-child(even){transform:rotate(3deg) translateY(.05em)}
+.acilis .sira{justify-content:center;margin-top:4vh}
+.acilis .ana{font-size:clamp(26px,3vw,44px);padding:12px 56px 20px}
+.suru{margin-top:auto;display:flex;justify-content:center;width:100%;max-width:1200px}
+.suru .hy{flex:0 1 12.5%;height:auto;max-height:22vh;margin:0 -4px}
+.suru .hy:nth-child(even){transform:translateY(-14%)}
+
+/* Kurulum */
+.kurulum{max-width:1120px;margin:0 auto;justify-content:center}
+.baslik{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.baslik h1{font-size:clamp(28px,3.6vw,50px)}
+.baslik span{background:var(--ink);color:#fff;border-radius:99px;padding:3px 16px;font-weight:700}
+.panel{flex:0 1 auto;overflow:auto;background:#fff;border-radius:28px;padding:clamp(14px,2vw,30px)}
+.panel h2{font-size:clamp(20px,1.8vw,25px);margin:clamp(12px,2.4vh,24px) 0 8px}
+.panel h2:first-child{margin-top:0}
+.ikili{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.kart{display:flex;align-items:center;gap:14px;text-align:left;border:4px solid #D5E3F2;border-radius:20px;padding:10px 16px;background:#fff}
+.kart h3{font-size:clamp(20px,2vw,28px)}
+.kart p{font-size:17px;line-height:1.25}
+.kart .hy,.kart>svg{flex:none;width:clamp(44px,6vw,78px);height:clamp(44px,6vw,78px)}
+.kart[aria-pressed=true]{border-color:var(--mavi);background:#E4EEFF}
+.adlar{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.ad{display:flex;align-items:center;background:#EAF6FE;border-radius:18px;padding:4px 4px 4px 8px;min-height:68px}
+.ad .hy{width:52px;height:52px}
+.ad input{flex:1;width:100%;border:0;background:none;font-weight:800;font-size:20px;padding:8px;border-radius:10px}
+.ad .sil{width:44px;height:52px;font-size:28px;line-height:1;border-radius:12px}
+.yeni{border:4px dashed #8FC3E6;border-radius:18px;min-height:68px;font-weight:800;font-size:20px}
+.ekle{display:flex;gap:10px;margin-bottom:12px}
+.ekle input{flex:1;border:4px solid #D5E3F2;border-radius:16px;padding:8px 16px;font-size:20px;font-weight:700}
+.ekle .d{background:var(--mavi);color:#fff}
+.sec{display:flex;flex-wrap:wrap;gap:8px}
+.sec button{min-height:52px;min-width:58px;padding:4px 18px;border-radius:14px;background:#EAF6FE;font-weight:800;font-size:20px}
+.sec button[aria-pressed=true]{background:var(--mavi);color:#fff}
+.altlik{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px}
+.altlik p{font-weight:700;text-align:center;line-height:1.2}
+.uyari{background:var(--kirmizi);color:#fff;border-radius:12px;padding:6px 16px}
+
+/* Oyun üst çubuğu */
+.ust{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.ilerle{flex:1;height:22px;background:#fff;border-radius:99px;padding:4px;overflow:hidden}
+.ilerle i{display:block;height:100%;border-radius:99px;background:var(--mor)}
+.ust>b{font-weight:800;font-size:clamp(20px,1.4vw,28px);white-space:nowrap}
+.bitir{font-size:17px;min-height:48px;padding:2px 16px 6px}
+.bitir.sor{background:var(--kirmizi);color:#fff}
+
+/* Konuşan maskot */
+.konus{display:flex;align-items:center;flex:1 1 320px}
+.konus .hy{flex:none;width:clamp(68px,13vh,124px);height:clamp(68px,13vh,124px)}
+.balon{position:relative;background:#fff;border-radius:22px;padding:8px 22px;margin-left:20px;font-weight:800;font-size:clamp(20px,2.5vw,40px);line-height:1.12}
+.balon::before{content:"";position:absolute;left:-15px;top:50%;margin-top:-11px;border:11px solid transparent;border-right-color:#fff;border-left:0;border-right-width:16px}
+.balon small{display:block;font-size:.62em;font-weight:700;margin-top:3px}
+
+/* Kategoriler */
+.katlar{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,.9vw,14px);margin:10px 0}
+.kat{color:#fff;font-weight:800;font-size:clamp(16px,2.3vw,36px);line-height:1.05;display:flex;align-items:center;justify-content:center;gap:.5em;border:5px solid #fff;border-radius:24px;box-shadow:inset 0 -8px 0 rgba(0,0,0,.2);padding:4px 10px 10px;min-height:74px;transition:transform .12s}
+.kat svg{flex:none;width:clamp(34px,8.5vh,76px);height:clamp(34px,8.5vh,76px)}
+.kat:hover{transform:scale(1.025)}
+.katlar.don .kat{filter:saturate(.4) brightness(.75);pointer-events:none}
+.katlar.don .kat.isik{filter:none;transform:scale(1.05)}
+
+/* Tepede duran yarışmacılar */
+.kadro{display:flex;justify-content:center;align-items:flex-end;gap:clamp(4px,1.2vw,20px)}
+.fig{flex:0 1 160px;display:flex;flex-direction:column;align-items:center}
+.fig .hy{width:clamp(40px,9.5vh,92px);height:clamp(40px,9.5vh,92px);margin-bottom:-7px}
+.fig span{position:relative;background:#fff;border-radius:14px;padding:3px 12px;font-weight:700;font-size:clamp(14px,1.3vw,20px);line-height:1.15;text-align:center;max-width:100%;overflow-wrap:anywhere}
+.fig b{display:block;font-weight:800;font-size:1.3em}
+.fig.simdi span{background:var(--sari)}
+.kalabalik{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-height:21vh;overflow:auto}
+.cip{display:flex;align-items:center;gap:6px;background:#fff;border-radius:99px;padding:2px 14px 2px 4px;font-weight:700;font-size:17px}
+.cip .hy{width:32px;height:32px}
+.cip b{font-weight:800}
+.cip.simdi{background:var(--sari)}
+button.cip{min-height:46px}
+button.cip[aria-pressed=true]{background:var(--yesil);color:#fff}
+
+/* Kalem: süre göstergesi */
+.sure{display:flex;align-items:center;gap:16px;margin-bottom:10px}
+.kalem{flex:1;display:flex;height:clamp(34px,6.4vh,54px)}
+.kalem i{display:block;flex:none}
+.silgi{width:28px;background:#F48FB1;border-radius:14px 0 0 14px}
+.halka{width:18px;background:repeating-linear-gradient(90deg,#D6DBE6 0 4px,#8C94A8 4px 6px)}
+.govde{background:linear-gradient(#F0495A 0 30%,var(--kirmizi) 30% 70%,#A31320 70%);width:0}
+.uc{width:48px;background:linear-gradient(90deg,#F6D7A7 0 62%,var(--ink) 62%);clip-path:polygon(0 0,100% 50%,0 100%)}
+.sn{flex:none;width:clamp(58px,10vh,88px);height:clamp(58px,10vh,88px);border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(30px,5.6vh,50px);line-height:1;font-variant-numeric:tabular-nums}
+.sn.az{background:var(--kirmizi);color:#fff}
+.akiyor .sn.az{animation:nabiz 1s infinite}
+
+/* Soru */
+.soru{flex:1;background:#fff;border-radius:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px clamp(16px,3vw,48px);min-height:120px}
+.soru span{display:inline-flex;align-items:center;gap:8px;color:#fff;border-radius:99px;padding:3px 18px 3px 12px;font-weight:700;font-size:clamp(16px,1.5vw,22px);margin-bottom:10px}
+.soru span svg{width:26px;height:26px}
+.soru h2{font-size:clamp(25px,4.3vw,70px);max-width:24em}
+.siklar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,.9vw,14px);margin-top:12px}
+.sik{color:#fff;text-align:left;display:flex;align-items:center;border:5px solid #fff;border-radius:24px;box-shadow:inset 0 -8px 0 rgba(0,0,0,.2);font-weight:800;font-size:clamp(20px,2.8vw,44px);line-height:1.08;padding:6px clamp(10px,1.3vw,22px) 13px;min-height:clamp(66px,13.5vh,130px);transition:transform .12s}
+.sik:not(:disabled):hover{transform:scale(1.015)}
+.sik>span{flex:none;width:1.5em;height:1.5em;line-height:1.55em;text-align:center;background:#fff;color:var(--ink);border-radius:.4em;margin-right:.5em}
+.sik svg{flex:none;margin-left:auto;width:1.7em;height:1.7em}
+.sik.soluk{border-color:#C3DCF1;box-shadow:none}
+.sik.soluk>span{opacity:.6}
+.dar .sik{min-height:54px;font-size:clamp(18px,2vw,30px)}
+.alt{margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+.bilenler{flex:1 1 100%;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-height:26vh;overflow:auto}
+.kim{display:flex;align-items:center;gap:8px;background:#fff;border-radius:18px;padding:4px 18px 4px 8px;min-height:64px;font-weight:800;font-size:20px;text-align:left;line-height:1.1}
+.kim .hy{width:50px;height:50px}
+.kim[aria-pressed=true]{background:var(--yesil);color:#fff}
+
+/* Sonuç */
+.sonuc{align-items:center;text-align:center}
+.sonuc .ust{align-self:stretch;justify-content:flex-end;margin-bottom:0}
+.sonuc h1{font-size:clamp(34px,5vw,78px)}
+.sonuc>p{font-weight:700;font-size:clamp(18px,1.9vw,28px)}
+.kursu{flex:1;width:100%;max-width:980px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:6px}
+.bas .hys{display:flex;justify-content:center}
+.bas .hy{width:clamp(48px,15vh,132px);height:clamp(48px,15vh,132px);margin:0 -5px}
+.bas .cok .hy{width:clamp(34px,8vh,70px);height:clamp(34px,8vh,70px)}
+.bas strong{display:inline-block;background:#fff;border-radius:14px;padding:2px 14px;font-size:clamp(17px,2vw,30px);line-height:1.15;font-weight:800;margin:4px 0 6px;overflow-wrap:anywhere;max-width:100%}
+.blok{color:#fff;border:5px solid #fff;border-bottom:0;border-radius:20px 20px 0 0;font-weight:800;font-size:clamp(34px,7vh,72px);line-height:1;padding-top:8px;min-height:92px}
+.blok span{display:block;font-size:clamp(16px,1.7vw,25px);margin-top:4px}
+.sonuc .kalabalik{margin:10px 0 0}
+.sonuc>.sira{justify-content:center;padding-top:12px}
+
+/* Hareketler: yalnızca ekran değişince (.gir) */
+.gir .suru .hy{animation:cik .6s backwards cubic-bezier(.3,1.5,.5,1)}
+.gir .suru .hy:nth-child(even){animation-name:cik2}
+.gir .harf{animation:belir .4s backwards}
+.gir .siklar.yeniacik .sik{animation:belir .3s backwards cubic-bezier(.3,1.5,.5,1)}
+.gir .sik:nth-child(2){animation-delay:.08s}.gir .sik:nth-child(3){animation-delay:.16s}.gir .sik:nth-child(4){animation-delay:.24s}
+.gir .sik.bu{animation:nabiz .5s 2}
+.gir .konus .hy.h,.fig.simdi .hy{animation:zipla .55s 3 cubic-bezier(.3,0,.6,1)}
+.gir .konus .hy.s{animation:salla .5s 2}
+.gir .bas{animation:yuksel .7s backwards cubic-bezier(.3,1.3,.5,1)}
+.gir .bas.y3{animation-delay:.3s}.gir .bas.y2{animation-delay:1.3s}.gir .bas.y1{animation-delay:2.4s}
+.gir .gec{animation:gorun .5s 2.8s backwards}
+@keyframes cik{from{transform:translateY(120%)}}
+@keyframes cik2{from{transform:translateY(120%)}to{transform:translateY(-14%)}}
+@keyframes belir{from{transform:scale(.7)}}
+@keyframes gorun{from{opacity:0}}
+@keyframes yuksel{from{opacity:0;transform:translateY(60%)}}
+@keyframes nabiz{50%{transform:scale(1.07)}}
+@keyframes zipla{50%{transform:translateY(-22%)}}
+@keyframes salla{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+.konfeti{position:fixed;top:-30px;width:16px;height:22px;border-radius:3px;pointer-events:none;animation:dus 3.6s linear forwards}
+@keyframes dus{to{transform:translateY(112vh) rotate(720deg)}}
+
+@media(max-width:700px){
+  .ekran{height:auto;min-height:100%}
+  .ikili{grid-template-columns:minmax(0,1fr)}
+  .siklar{grid-template-columns:minmax(0,1fr)}
+  .kat{flex-direction:column;gap:4px;border-width:4px;padding:8px 4px 12px;min-height:104px}
+  .ust{flex-wrap:wrap}.ilerle{order:9;flex:1 1 100%}.ust>b{margin-right:auto}
+  .altlik{flex-wrap:wrap}
+  .sik{min-height:60px}
+  .kadro{flex-wrap:wrap}.fig{flex:0 0 23%}.fig span{font-size:12px;padding:3px 5px}
+  .alt>.sira{flex:1 1 100%}.alt>.sira .d,.alt>.ana{flex:1 1 auto;padding-left:12px;padding-right:12px}
+  .bulut{width:14vh}.b2{width:16vh}.gunes{width:22vh;height:22vh}
+  .acilis,.sonuc{height:100%}
+}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.konfeti{display:none}}
+</style>
+</head>
+<body>
+<div class="sahne" aria-hidden="true">
+  <svg class="gunes" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fff"/><circle cx="50" cy="50" r="43" fill="#FFCB1F"/></svg>
+  <svg class="bulut b1" viewBox="0 0 120 56"><path fill="#fff" d="M22 54a18 18 0 010-36 26 26 0 0148-6 20 20 0 0128 10 16 16 0 010 32z"/></svg>
+  <svg class="bulut b2" viewBox="0 0 120 56"><path fill="#fff" d="M22 54a18 18 0 010-36 26 26 0 0148-6 20 20 0 0128 10 16 16 0 010 32z"/></svg>
+  <svg class="bulut b3" viewBox="0 0 120 56"><path fill="#fff" d="M22 54a18 18 0 010-36 26 26 0 0148-6 20 20 0 0128 10 16 16 0 010 32z"/></svg>
+  <svg class="tepe" viewBox="0 0 1200 300" preserveAspectRatio="none">
+    <path fill="#2E8B3D" d="M0 120Q180 10 420 110T840 90T1200 60V300H0z"/>
+    <path fill="#4FAE45" d="M0 210Q260 90 560 180T1200 150V300H0z"/>
+    <path fill="#7CC84E" d="M0 270Q320 190 700 245T1200 225V300H0z"/>
+  </svg>
+</div>
+<main id="app"></main>
+<script>
+{
+/* =====================================================================
+   SORULAR — değiştirmek ya da eklemek için burayı düzenleyin.
+   Biçim: [seviye, "soru", "DOĞRU CEVAP", "yanlış", "yanlış", "yanlış"]
+   Seviye 1 = 1. ve 2. sınıf, seviye 2 = 3. ve 4. sınıf.
+   Doğru cevap hep ilk sırada yazılır; oyun şıkları kendisi karıştırır.
+   ===================================================================== */
+const KATEGORILER = [
+{ad:"Matematik", renk:"#D3202F", ikon:'<path d="M6 14h14M13 7v14M28 14h14M8 29l10 10M18 29L8 39M28 31h14M28 38h14"/>', sorular:[
+ [1,"5 + 3 kaç eder?","8","7","9","6"],
+ [1,"10 - 4 kaç eder?","6","5","7","4"],
+ [1,"Üçgenin kaç kenarı vardır?","3","4","5","6"],
+ [1,"2, 4, 6 diye sayıyoruz. Sırada hangi sayı var?","8","7","9","10"],
+ [1,"Bir düzine kaç tanedir?","12","10","6","20"],
+ [1,"7 + 7 kaç eder?","14","12","15","77"],
+ [1,"Hangi sayı en büyüktür?","19","9","12","15"],
+ [1,"5 elman vardı, 2 tanesini yedin. Kaç elman kaldı?","3","2","4","7"],
+ [1,"İki elimizde toplam kaç parmak vardır?","10","5","8","20"],
+ [1,"Hangi şeklin köşesi yoktur?","Daire","Kare","Üçgen","Dikdörtgen"],
+ [2,"6 x 7 kaç eder?","42","36","48","49"],
+ [2,"36 ÷ 4 kaç eder?","9","8","6","12"],
+ [2,"Yarım saat kaç dakikadır?","30","15","45","60"],
+ [2,"1 metre kaç santimetredir?","100","10","50","1000"],
+ [2,"Bir kenarı 5 cm olan karenin çevresi kaç cm'dir?","20","10","15","25"],
+ [2,"125 + 75 kaç eder?","200","190","175","210"],
+ [2,"100'ün çeyreği kaçtır?","25","20","50","40"],
+ [2,"1 kilogram kaç gramdır?","1000","100","10","500"],
+ [2,"Her kutuda 6 kalem var. 8 kutuda kaç kalem olur?","48","14","42","54"],
+ [2,"1000'den 1 çıkarırsak kaç kalır?","999","900","990","1001"],
+ [1,"9 - 5 kaç eder?","4","3","5","6"],
+ [1,"10 + 10 kaç eder?","20","10","30","11"],
+ [1,"Karenin kaç kenarı vardır?","4","3","5","6"],
+ [1,"5, 10, 15 diye sayıyoruz. Sırada hangi sayı var?","20","16","18","25"],
+ [1,"Hangi sayı en küçüktür?","3","8","11","6"],
+ [2,"9 x 8 kaç eder?","72","64","81","56"],
+ [2,"45 ÷ 5 kaç eder?","9","8","7","10"],
+ [2,"Bir gün kaç saattir?","24","12","20","60"],
+ [2,"350 + 150 kaç eder?","500","400","450","550"],
+ [2,"20 liran vardı, 12 liraya defter aldın. Kaç liran kaldı?","8","6","12","10"]]},
+{ad:"Türkçe", renk:"#1457D9", ikon:'<path d="M5 38L14 10l9 28M8 29h12M29 38V10h7a7 7 0 010 14h-7M36 24a7 7 0 010 14h-7"/>', sorular:[
+ [1,"\"Siyah\" kelimesinin zıt anlamlısı hangisidir?","Beyaz","Mavi","Koyu","Gri"],
+ [1,"\"Kalem\" kelimesi kaç hecedir?","2","1","3","4"],
+ [1,"Alfabemizde kaç harf vardır?","29","26","28","31"],
+ [1,"\"Büyük\" kelimesinin zıt anlamlısı hangisidir?","Küçük","Kocaman","Uzun","Geniş"],
+ [1,"Hangisi sesli harftir?","E","B","K","M"],
+ [1,"Soru cümlesinin sonuna hangi işaret konur?","Soru işareti","Nokta","Virgül","Ünlem işareti"],
+ [1,"\"Kelebek\" kelimesi kaç hecedir?","3","2","4","7"],
+ [1,"\"Hızlı\" kelimesinin zıt anlamlısı hangisidir?","Yavaş","Çabuk","Güçlü","Yüksek"],
+ [1,"Hangisi birden fazla kitabı anlatır?","Kitaplar","Kitapçı","Kitaplık","Kitabım"],
+ [1,"\"Ali topu ...\" cümlesini hangi kelime tamamlar?","attı","mavi","masa","kitap"],
+ [2,"\"Öğrenci\" kelimesinin eş anlamlısı hangisidir?","Talebe","Öğretmen","Okul","Sınıf"],
+ [2,"\"Misafir\" kelimesinin eş anlamlısı hangisidir?","Konuk","Komşu","Ev sahibi","Akraba"],
+ [2,"Hangisi özel isimdir?","Ankara","Şehir","Kalem","Çiçek"],
+ [2,"\"Damlaya damlaya ... olur.\" Boşluğa ne gelir?","göl","deniz","nehir","yağmur"],
+ [2,"\"Sakla samanı, gelir ...\" Boşluğa ne gelir?","zamanı","baharı","hayvanı","akşamı"],
+ [2,"Alfabemizde kaç sesli harf vardır?","8","5","6","10"],
+ [2,"Hangi kelime 4 hecelidir?","Öğretmenim","Kalem","Pencere","Çiçek"],
+ [2,"Sözlükte hangi kelime en önce gelir?","Araba","Balık","Ceviz","Deniz"],
+ [2,"\"Ayşe bahçede koştu.\" Hangi kelime bir iş bildirir?","Koştu","Ayşe","Bahçede","Hiçbiri"],
+ [2,"Hangisi doğru yazılmıştır?","Yalnız","Yanlız","Yalınız","Yannız"],
+ [1,"\"Aşağı\" kelimesinin zıt anlamlısı hangisidir?","Yukarı","İçeri","Geri","Yan"],
+ [1,"\"Gece\" kelimesinin zıt anlamlısı hangisidir?","Gündüz","Akşam","Karanlık","Uyku"],
+ [1,"Alfabemizin son harfi hangisidir?","Z","Y","V","A"],
+ [1,"Hangi kelime \"k\" harfiyle başlar?","Kuş","Balık","Top","Ayı"],
+ [1,"\"Elma\" kelimesi kaç hecedir?","2","1","3","4"],
+ [2,"\"Cevap\" kelimesinin eş anlamlısı hangisidir?","Yanıt","Soru","Söz","Ödev"],
+ [2,"\"Cesur\" kelimesinin zıt anlamlısı hangisidir?","Korkak","Güçlü","Yiğit","Akıllı"],
+ [2,"\"Kırmızı\" kelimesinin eş anlamlısı hangisidir?","Al","Ak","Kara","Mavi"],
+ [2,"\"Ak akçe kara ... içindir.\" Boşluğa ne gelir?","gün","gece","para","kış"],
+ [2,"Hangi kelimenin yazımı doğrudur?","Herkes","Herkez","Herkeş","Harkes"]]},
+{ad:"Genel Kültür", renk:"#0B7A3E", ikon:'<circle cx="24" cy="24" r="18"/><ellipse cx="24" cy="24" rx="8" ry="18"/><path d="M6 24h36M9 14h30M9 34h30"/>', sorular:[
+ [1,"Trafik ışığı kırmızı yanınca ne yaparız?","Dururuz","Koşarız","Yürürüz","Geçeriz"],
+ [1,"Bir yılda kaç ay vardır?","12","10","7","30"],
+ [1,"Acil bir durumda hangi numarayı ararız?","112","321","500","808"],
+ [1,"Gökkuşağında kaç renk vardır?","7","5","3","10"],
+ [1,"Kıştan sonra hangi mevsim gelir?","İlkbahar","Yaz","Sonbahar","Yine kış"],
+ [1,"Bir haftada kaç gün vardır?","7","5","6","10"],
+ [1,"Sarı ile maviyi karıştırırsak hangi renk olur?","Yeşil","Turuncu","Mor","Pembe"],
+ [1,"Ekmek nerede pişirilir?","Fırında","Eczanede","Kütüphanede","Postanede"],
+ [1,"Futbolda bir takım sahaya kaç oyuncuyla çıkar?","11","5","7","15"],
+ [1,"Kitapları ödünç aldığımız yer neresidir?","Kütüphane","Hastane","Market","Sinema"],
+ [2,"Olimpiyat bayrağında kaç halka vardır?","5","4","6","7"],
+ [2,"Basketbolda bir takım sahaya kaç oyuncuyla çıkar?","5","6","7","11"],
+ [2,"Satrançta oyunu kaybetmemek için hangi taşı koruruz?","Şah","Kale","At","Piyon"],
+ [2,"Ünlü Gize piramitleri hangi ülkededir?","Mısır","Japonya","Brezilya","Almanya"],
+ [2,"Eyfel Kulesi hangi şehirdedir?","Paris","Londra","Roma","Berlin"],
+ [2,"Dünyada kaç kıta vardır?","7","4","5","10"],
+ [2,"Dünyanın en büyük okyanusu hangisidir?","Büyük Okyanus","Atlas Okyanusu","Hint Okyanusu","Arktik Okyanusu"],
+ [2,"Pizza hangi ülkenin yemeği olarak bilinir?","İtalya","Çin","Hindistan","Meksika"],
+ [2,"Şubat ayının 29 çektiği yıl kaç gündür?","366","365","364","360"],
+ [2,"Ay'a ilk ayak basan insan kimdir?","Neil Armstrong","Albert Einstein","Kristof Kolomb","Thomas Edison"],
+ [1,"Yayalar karşıya nereden geçmelidir?","Yaya geçidinden","Arabaların arasından","Otoyoldan","Tren yolundan"],
+ [1,"Uçağı kim kullanır?","Pilot","Kaptan","Makinist","Şoför"],
+ [1,"Mektupları evimize kim getirir?","Postacı","Fırıncı","Berber","Terzi"],
+ [1,"Yangını kim söndürür?","İtfaiyeci","Doktor","Öğretmen","Aşçı"],
+ [1,"Yılın ilk ayı hangisidir?","Ocak","Mart","Eylül","Aralık"],
+ [2,"Bir yüzyıl kaç yıldır?","100","10","50","1000"],
+ [2,"Voleybolda bir takım sahaya kaç oyuncuyla çıkar?","6","5","7","11"],
+ [2,"Japonya'nın başkenti neresidir?","Tokyo","Pekin","Seul","Paris"],
+ [2,"Kangurularıyla ünlü ülke hangisidir?","Avustralya","Kanada","Mısır","Norveç"],
+ [2,"Özgürlük Heykeli hangi ülkededir?","Amerika Birleşik Devletleri","İngiltere","İspanya","Rusya"]]},
+{ad:"Hayvanlar", renk:"#A8400A", ikon:'<g fill="currentColor" stroke="none"><ellipse cx="24" cy="32" rx="11" ry="9"/><circle cx="9" cy="22" r="5"/><circle cx="18" cy="12" r="5"/><circle cx="30" cy="12" r="5"/><circle cx="39" cy="22" r="5"/></g>', sorular:[
+ [1,"Hangi hayvan bal yapar?","Arı","Kelebek","Karınca","Sinek"],
+ [1,"Hangi hayvan süt verir?","İnek","Tavuk","Balık","Kurbağa"],
+ [1,"\"Hav hav\" diye ses çıkaran hayvan hangisidir?","Köpek","Kedi","Kuzu","Ördek"],
+ [1,"Boynu en uzun hayvan hangisidir?","Zürafa","At","Deve","Aslan"],
+ [1,"Hangi hayvanın hortumu vardır?","Fil","Ayı","Kaplan","Zebra"],
+ [1,"Evini sırtında taşıyan hayvan hangisidir?","Kaplumbağa","Tavşan","Kirpi","Sincap"],
+ [1,"Hangi hayvana \"ormanlar kralı\" denir?","Aslan","Tilki","Kurt","Maymun"],
+ [1,"Tavuğun yavrusuna ne denir?","Civciv","Kuzu","Buzağı","Oğlak"],
+ [1,"Yün hangi hayvandan elde edilir?","Koyun","İnek","Tavuk","Balık"],
+ [1,"Yavrusunu kesesinde taşıyan hayvan hangisidir?","Kanguru","Zebra","Fil","Ayı"],
+ [2,"Örümceğin kaç bacağı vardır?","8","6","4","10"],
+ [2,"Dünyanın en büyük hayvanı hangisidir?","Mavi balina","Fil","Zürafa","Köpek balığı"],
+ [2,"Karada en hızlı koşan hayvan hangisidir?","Çita","At","Tavşan","Aslan"],
+ [2,"Hangi hayvan kış uykusuna yatar?","Ayı","Tavuk","At","Koyun"],
+ [2,"Hangisi memeli bir hayvandır?","Yunus","Köpek balığı","Hamsi","Ahtapot"],
+ [2,"Renk değiştirmesiyle ünlü hayvan hangisidir?","Bukalemun","Timsah","Kaplumbağa","Kirpi"],
+ [2,"Tırtıl büyüyünce neye dönüşür?","Kelebeğe","Örümceğe","Solucana","Kuşa"],
+ [2,"Pandaların en sevdiği yiyecek hangisidir?","Bambu","Balık","Peynir","Havuç"],
+ [2,"Hangi kuş geceleri avlanır?","Baykuş","Serçe","Tavuk","Güvercin"],
+ [2,"İki gözü farklı renkte olabilen ünlü kedimiz hangisidir?","Van kedisi","Siyam kedisi","İran kedisi","Sokak kedisi"],
+ [1,"\"Miyav\" diye ses çıkaran hayvan hangisidir?","Kedi","Köpek","Horoz","İnek"],
+ [1,"Siyah beyaz çizgili hayvan hangisidir?","Zebra","Aslan","Fil","Deve"],
+ [1,"Hangi hayvan suda yaşar?","Balık","Kedi","Tavuk","Koyun"],
+ [1,"İneğin yavrusuna ne denir?","Buzağı","Kuzu","Tay","Civciv"],
+ [1,"Sabahları \"Ü ürü üüü\" diye öten hayvan hangisidir?","Horoz","Kaz","Papağan","Serçe"],
+ [2,"Hangisi böcek değildir?","Örümcek","Karınca","Arı","Kelebek"],
+ [2,"Ahtapotun kaç kolu vardır?","8","6","10","4"],
+ [2,"Ağaçları kemirip derede baraj yapan hayvan hangisidir?","Kunduz","Sincap","Tilki","Kirpi"],
+ [2,"Deve hörgücünde ne depolar?","Yağ","Su","Kum","Süt"],
+ [2,"Hangi kuş uçamaz?","Penguen","Kartal","Leylek","Martı"]]},
+{ad:"Bilim ve Doğa", renk:"#0B6B80", ikon:'<ellipse cx="24" cy="24" rx="19" ry="7"/><ellipse cx="24" cy="24" rx="19" ry="7" transform="rotate(60 24 24)"/><ellipse cx="24" cy="24" rx="19" ry="7" transform="rotate(120 24 24)"/><circle cx="24" cy="24" r="2.5" fill="currentColor"/>', sorular:[
+ [1,"Gündüzleri bizi ısıtan ve aydınlatan hangisidir?","Güneş","Ay","Yıldız","Bulut"],
+ [1,"Su donunca ne olur?","Buz","Buhar","Kum","Yağmur"],
+ [1,"Çiçekleri hangi organımızla koklarız?","Burun","Kulak","Göz","Dil"],
+ [1,"Bir bitkinin büyümek için neye ihtiyacı vardır?","Suya","Oyuncağa","Şekere","Boyaya"],
+ [1,"Yağmur nereden yağar?","Bulutlardan","Ağaçlardan","Dağlardan","Yıldızlardan"],
+ [1,"Kaç duyu organımız vardır?","5","3","4","10"],
+ [1,"Dünya'mızın şekli neye benzer?","Topa","Kutuya","Tabağa","Kaleme"],
+ [1,"Yiyeceklerin tadını hangi organımızla alırız?","Dil","Burun","Kulak","El"],
+ [1,"Hangisi canlıdır?","Ağaç","Taş","Masa","Top"],
+ [1,"Dişlerimizi günde en az kaç kez fırçalamalıyız?","2","0","10","20"],
+ [2,"Güneş'e en yakın gezegen hangisidir?","Merkür","Dünya","Mars","Jüpiter"],
+ [2,"Güneş sistemindeki en büyük gezegen hangisidir?","Jüpiter","Dünya","Mars","Satürn"],
+ [2,"Mıknatıs hangisini çeker?","Demir çiviyi","Tahta kalemi","Plastik şişeyi","Kâğıdı"],
+ [2,"Bitkinin topraktan su alan bölümü hangisidir?","Kök","Yaprak","Çiçek","Meyve"],
+ [2,"Deniz kıyısında su kaç derecede kaynar?","100","50","10","500"],
+ [2,"Kanı vücudumuza pompalayan organ hangisidir?","Kalp","Mide","Akciğer","Beyin"],
+ [2,"Dünya'nın uydusu hangisidir?","Ay","Güneş","Mars","Venüs"],
+ [2,"Güneş hangi yönden doğar?","Doğu","Batı","Kuzey","Güney"],
+ [2,"Dünya kendi çevresinde bir turu ne kadar sürede tamamlar?","1 gün","1 saat","1 ay","1 yıl"],
+ [2,"Hangisi katı bir maddedir?","Taş","Süt","Hava","Meyve suyu"],
+ [1,"Buz ısınınca ne olur?","Erir","Büyür","Taş olur","Renk değiştirir"],
+ [1,"Sesleri hangi organımızla duyarız?","Kulak","Göz","Burun","Dil"],
+ [1,"Geceleri gökyüzünde neleri görürüz?","Yıldızları","Güneşi","Gökkuşağını","Kelebekleri"],
+ [1,"Hangisi meyvedir?","Elma","Patates","Soğan","Ispanak"],
+ [1,"Kar en çok hangi mevsimde yağar?","Kış","Yaz","İlkbahar","Sonbahar"],
+ [2,"Bitkiler besinlerini en çok hangi bölümünde üretir?","Yaprak","Kök","Çiçek","Tohum"],
+ [2,"Nefes alınca hava hangi organımıza dolar?","Akciğer","Mide","Kalp","Böbrek"],
+ [2,"Belirgin halkalarıyla ünlü gezegen hangisidir?","Satürn","Mars","Venüs","Dünya"],
+ [2,"Hangi gezegene \"Kızıl Gezegen\" denir?","Mars","Venüs","Neptün","Merkür"],
+ [2,"Su kaç derecede donar?","0","10","50","100"]]},
+{ad:"Türkiye'miz", renk:"#B3134F", ikon:'<path fill="currentColor" stroke="none" d="M28 35.5A14 14 0 1128 12.500 11.500 11.500 0 1028 35.500z"/><path fill="currentColor" stroke="none" d="M36 16l2 5.500 5.900.200-4.700 3.600 1.700 5.600-4.900-3.300-4.900 3.300 1.700-5.600-4.700-3.600 5.900-.200z"/>', sorular:[
+ [1,"Türkiye'nin başkenti neresidir?","Ankara","İstanbul","İzmir","Bursa"],
+ [1,"Türkiye Cumhuriyeti'nin kurucusu kimdir?","Mustafa Kemal Atatürk","Fatih Sultan Mehmet","Mimar Sinan","Mehmet Akif Ersoy"],
+ [1,"Bayrağımızda hangi şekiller vardır?","Ay ve yıldız","Güneş ve ay","Yalnızca yıldız","Güneş ve bulut"],
+ [1,"23 Nisan'da hangi bayramı kutlarız?","Ulusal Egemenlik ve Çocuk Bayramı","Cumhuriyet Bayramı","Zafer Bayramı","Ramazan Bayramı"],
+ [1,"Ülkemizde hangi parayı kullanırız?","Türk lirası","Dolar","Avro","Yen"],
+ [1,"Millî marşımızın adı nedir?","İstiklal Marşı","Gençlik Marşı","İzmir Marşı","Onuncu Yıl Marşı"],
+ [1,"Ortasından boğaz geçen şehrimiz hangisidir?","İstanbul","Ankara","Konya","Erzurum"],
+ [1,"29 Ekim'de hangi bayramı kutlarız?","Cumhuriyet Bayramı","Çocuk Bayramı","Zafer Bayramı","Kurban Bayramı"],
+ [1,"Atatürk'ün annesinin adı nedir?","Zübeyde Hanım","Makbule Hanım","Halide Hanım","Nene Hatun"],
+ [1,"Ülkemizin kaç tarafı denizlerle çevrilidir?","3","1","2","4"],
+ [2,"Cumhuriyet hangi yılda ilan edildi?","1923","1919","1920","1938"],
+ [2,"İstiklal Marşı'nın şairi kimdir?","Mehmet Akif Ersoy","Yunus Emre","Orhan Veli","Ziya Gökalp"],
+ [2,"Türkiye'nin en yüksek dağı hangisidir?","Ağrı Dağı","Uludağ","Erciyes Dağı","Kaçkar Dağı"],
+ [2,"Türkiye'nin en büyük gölü hangisidir?","Van Gölü","Tuz Gölü","Beyşehir Gölü","İznik Gölü"],
+ [2,"Türkiye'de kaç il vardır?","81","67","71","90"],
+ [2,"Türkiye'de kaç coğrafi bölge vardır?","7","5","6","8"],
+ [2,"Atatürk hangi şehirde doğdu?","Selanik","Ankara","Samsun","İstanbul"],
+ [2,"Çayıyla ünlü ilimiz hangisidir?","Rize","Konya","Antalya","Mardin"],
+ [2,"Peribacaları hangi ilimizdedir?","Nevşehir","Trabzon","İzmir","Edirne"],
+ [2,"Bembeyaz Pamukkale hangi ilimizdedir?","Denizli","Rize","Van","Kayseri"],
+ [1,"Bayrağımızın renkleri hangileridir?","Kırmızı ve beyaz","Mavi ve beyaz","Yeşil ve sarı","Kırmızı ve siyah"],
+ [1,"Anıtkabir hangi şehirdedir?","Ankara","İstanbul","İzmir","Samsun"],
+ [1,"30 Ağustos'ta hangi bayramı kutlarız?","Zafer Bayramı","Cumhuriyet Bayramı","Çocuk Bayramı","Ramazan Bayramı"],
+ [1,"Kız Kulesi hangi şehirdedir?","İstanbul","Ankara","Antalya","Trabzon"],
+ [1,"Gençlik ve Spor Bayramı'nı ne zaman kutlarız?","19 Mayıs","23 Nisan","29 Ekim","30 Ağustos"],
+ [2,"Ülkemizin kuzeyindeki deniz hangisidir?","Karadeniz","Akdeniz","Ege Denizi","Kızıldeniz"],
+ [2,"Tamamı ülkemizde akan en uzun nehir hangisidir?","Kızılırmak","Fırat","Sakarya","Yeşilırmak"],
+ [2,"Fındığıyla ünlü ilimiz hangisidir?","Giresun","Konya","Şanlıurfa","Ankara"],
+ [2,"Dev heykelleriyle ünlü Nemrut Dağı hangi ilimizdedir?","Adıyaman","Bursa","Rize","Muğla"],
+ [2,"Efes Antik Kenti hangi ilimizdedir?","İzmir","Erzurum","Sivas","Samsun"]]},
+{ad:"Masal ve Sanat", renk:"#7A2BBF", ikon:'<path d="M24 13C19 8 11 8 5 10v27c6-2 14-2 19 3 5-5 13-5 19-3V10c-6-2-14-2-19 3zM24 13v27M11 18l7 1M11 25l7 1M37 18l-7 1M37 25l-7 1"/>', sorular:[
+ [1,"Kırmızı Başlıklı Kız kimi ziyarete gider?","Büyükannesini","Öğretmenini","Arkadaşını","Teyzesini"],
+ [1,"Pinokyo yalan söyleyince neresi uzar?","Burnu","Kulağı","Saçı","Ayağı"],
+ [1,"Pamuk Prenses'in kaç cüce arkadaşı vardır?","7","3","5","10"],
+ [1,"Külkedisi baloda neyini düşürür?","Ayakkabısını","Tacını","Yüzüğünü","Eldivenini"],
+ [1,"Eşeğine ters binmesiyle ünlü kişi kimdir?","Nasreddin Hoca","Keloğlan","Karagöz","Pinokyo"],
+ [1,"Saçı olmayan masal kahramanımız kimdir?","Keloğlan","Hacivat","Rapunzel","Pamuk Prenses"],
+ [1,"Üç Küçük Domuzcuk'un evini kim üfler?","Kurt","Ayı","Tilki","Aslan"],
+ [1,"Kırmızı ile beyazı karıştırırsak hangi renk olur?","Pembe","Yeşil","Mavi","Kahverengi"],
+ [1,"Resim yapan sanatçıya ne denir?","Ressam","Şarkıcı","Yazar","Aşçı"],
+ [1,"Masalda tavşanla yarışıp kazanan hayvan hangisidir?","Kaplumbağa","Tilki","Fare","Kirpi"],
+ [2,"Karagöz'ün gölge oyunundaki arkadaşı kimdir?","Hacivat","Keloğlan","Nasreddin Hoca","Köroğlu"],
+ [2,"Nasreddin Hoca göle ne mayalamıştır?","Yoğurt","Peynir","Ekmek","Turşu"],
+ [2,"Ağustos böceği masalında çalışkan olan hayvan hangisidir?","Karınca","Arı","Kelebek","Örümcek"],
+ [2,"Hangisi telli bir çalgıdır?","Bağlama","Davul","Zurna","Flüt"],
+ [2,"Hangisi vurarak çalınır?","Davul","Keman","Flüt","Ney"],
+ [2,"Heykel yapan sanatçıya ne denir?","Heykeltıraş","Ressam","Besteci","Marangoz"],
+ [2,"Kırmızı ile maviyi karıştırırsak hangi renk olur?","Mor","Yeşil","Turuncu","Sarı"],
+ [2,"Do, re, mi... Sırada hangi nota var?","Fa","Sol","La","Si"],
+ [2,"Mona Lisa tablosunu kim yapmıştır?","Leonardo da Vinci","Van Gogh","Picasso","Mozart"],
+ [2,"Pinokyo'yu tahtadan yapan usta kimdir?","Gepetto","Alaaddin","Robin Hood","Peter Pan"],
+ [1,"Masallar çoğunlukla hangi sözle başlar?","Bir varmış bir yokmuş","İyi geceler","Nasılsınız","Güle güle"],
+ [1,"Alaaddin'in sihirli lambasından ne çıkar?","Cin","Kedi","Kuş","Ejderha"],
+ [1,"Rapunzel'in nesi çok uzundur?","Saçı","Burnu","Kolu","Elbisesi"],
+ [1,"Çirkin Ördek Yavrusu büyüyünce ne olur?","Kuğu","Tavuk","Kartal","Penguen"],
+ [1,"Siyah ile beyazı karıştırırsak hangi renk olur?","Gri","Mor","Yeşil","Turuncu"],
+ [2,"Hansel ve Gretel'in ormanda bulduğu ev neyden yapılmıştır?","Şekerlemeden","Buzdan","Taştan","Samandan"],
+ [2,"Masalda karga ağzından neyi düşürüp tilkiye kaptırır?","Peyniri","Cevizi","Ekmeği","Elmayı"],
+ [2,"Orkestrayı kim yönetir?","Şef","Ressam","Yazar","Hakem"],
+ [2,"Kâğıt katlama sanatına ne denir?","Origami","Ebru","Heykel","Mozaik"],
+ [2,"Küçük Prens gezegeninde hangi çiçeğe bakar?","Gül","Papatya","Lale","Menekşe"]]},
+{ad:"Bilmece", renk:"#4338CA", ikon:'<path d="M15 17a9 9 0 1113 8c-3 1.500-4 3.500-4 7"/><circle cx="24" cy="40" r="2.500" fill="currentColor"/>', sorular:[
+ [1,"Çarşıdan aldım bir tane, eve geldim bin tane. Nedir bu?","Nar","Elma","Karpuz","Muz"],
+ [1,"Güneşte peşimden gelir, karanlıkta kaybolur. Nedir bu?","Gölgem","Kedim","Çantam","Şapkam"],
+ [1,"Yağmurdan sonra çıkar, yedi rengi var. Nedir bu?","Gökkuşağı","Uçurtma","Balon","Bulut"],
+ [1,"Kat kat giyinir, onu soyan ağlar. Nedir bu?","Soğan","Portakal","Patates","Lahana"],
+ [1,"Dişi var ama ısırmaz, saçımı düzeltir. Nedir bu?","Tarak","Makas","Toka","Ayna"],
+ [1,"Yağmurda açılır, evde kapanır. Nedir bu?","Şemsiye","Çizme","Pencere","Perde"],
+ [1,"Yazın giyinir, kışın soyunur. Nedir bu?","Ağaç","Çocuk","Kardan adam","Kedi"],
+ [1,"Burnu havuçtandır, güneşi görünce erir. Nedir bu?","Kardan adam","Tavşan","Dondurma","Palyaço"],
+ [1,"Sarıdır sarkar, düşerim diye korkar. Hangi meyvedir bu?","Ayva","Çilek","Karpuz","Kiraz"],
+ [1,"İpi var, gökte uçar, kuş değildir. Nedir bu?","Uçurtma","Uçak","Kelebek","Roket"],
+ [2,"Bir küçücük fıçıcık, içi dolu turşucuk. Nedir bu?","Limon","Ceviz","Kiraz","Yumurta"],
+ [2,"Eli yok ayağı yok, kapıyı açar. Nedir bu?","Rüzgâr","Anahtar","Kedi","Bebek"],
+ [2,"Akrebi var sokmaz, tıkır tıkır durmaz. Nedir bu?","Saat","Araba","Radyo","Çöl"],
+ [2,"Yaprakları var ağaç değil, çok şey anlatır ama konuşmaz. Nedir bu?","Kitap","Çiçek","Televizyon","Papağan"],
+ [2,"İçinden aldıkça büyür. Nedir bu?","Çukur","Bardak","Kumbara","Pasta"],
+ [2,"Kuruturken kendisi ıslanır. Nedir bu?","Havlu","Güneş","Sabun","Soba"],
+ [2,"Denizi var suyu yok, şehri var evi yok. Nedir bu?","Harita","Gemi","Masal","Akvaryum"],
+ [2,"Karşısına geçince beni bana gösterir. Nedir bu?","Ayna","Kapı","Gözlük","Fener"],
+ [2,"Evini sırtında taşır, ardında ıslak iz bırakır. Nedir bu?","Salyangoz","Solucan","Balık","Karınca"],
+ [2,"Beyaz taşların arasında durur, konuşmamı sağlar. Nedir bu?","Dilim","Burnum","Kulağım","Elim"],
+ [1,"Dört ayağı var yürüyemez, üstünde yemek yeriz. Nedir bu?","Masa","Kedi","Dolap","Halı"],
+ [1,"Dışı yeşil, içi kırmızı, yazın serinletir. Nedir bu?","Karpuz","Çilek","Domates","Kiraz"],
+ [1,"Kışın gökten sessizce iner, her yeri bembeyaz yapar. Nedir bu?","Kar","Pamuk","Süt","Yaprak"],
+ [1,"Kulakları uzun, hop hop zıplar, havucu sever. Nedir bu?","Tavşan","Eşek","Kurbağa","Kedi"],
+ [1,"İki tekeri var, pedalını çevirince gider. Nedir bu?","Bisiklet","Araba","Tren","Kızak"],
+ [2,"Dal üstünde kilitli sandık. Nedir bu?","Ceviz","Elma","Kiraz","İncir"],
+ [2,"Karda yürürüm, arkamda kalır. Nedir bu?","Ayak izim","Şapkam","Gölgem","Sesim"],
+ [2,"Benimdir ama en çok başkaları söyler. Nedir bu?","Adım","Çantam","Evim","Kalemim"],
+ [2,"Yandıkça boyu kısalır, damla damla ağlar. Nedir bu?","Mum","Lamba","Fener","Güneş"],
+ [2,"Temizken siyahtır, yazdıkça beyazlar. Nedir bu?","Kara tahta","Kömür","Defter","Kar"]]}
+];
+
+const TAKIM_ADLARI=["Balinalar","Pandalar","Tilkiler","Kelebekler","Zürafalar","Baykuşlar","Penguenler","Arılar"];
+const SIK_RENK=["#D3202F","#1457D9","#0B7A3E","#7A2BBF"], HARF="ABCD";
+const SURELER=[10,15,20,30,45,60], KISI_SORU=[1,2,3,5,8,10], ORTAK_SORU=[5,10,15,20,30];
+const EN_COK={takim:8,kisi:40};
+
+/* ---------- Maskotlar: TAKIM_ADLARI ile aynı sırada ---------- */
+const BAYKUS=5;
+const yuz=(ruh,g)=>{            // g: göz aralığı, göz y, ağız y, göz rengi, ağız yok mu
+  const [a,y,m,c="#1D1A4B",agizsiz]=g,l=50-a,r=50+a;
+  const goz=ruh==="h"
+    ?`<path d="M${l-6} ${y+2}q6-9 12 0M${r-6} ${y+2}q6-9 12 0" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`
+    :`<circle cx="${l}" cy="${y}" r="5" fill="${c}"/><circle cx="${r}" cy="${y}" r="5" fill="${c}"/>`+(ruh==="s"?`<path d="M${l-7} ${y-9}l10-4M${r+7} ${y-9}l-10-4" stroke="${c}" stroke-width="3.500" stroke-linecap="round"/>`:"");
+  const agiz=agizsiz?"":ruh==="h"?`<path d="M40 ${m}h20q-1 13-10 13t-10-13z" fill="#8E1B2B"/>`
+    :`<path d="M42 ${ruh==="s"?m+7:m+1}q8 ${ruh==="s"?-8:8} 16 0" fill="none" stroke="#1D1A4B" stroke-width="3.500" stroke-linecap="round"/>`;
+  return goz+agiz;
+};
+const HAYVAN=[
+ {g:'<path d="M50 28V14M50 14Q48 0 32 5M50 14Q52 0 68 5" stroke="#8ED8FA" stroke-width="8" fill="none" stroke-linecap="round"/><ellipse cx="9" cy="68" rx="14" ry="8" fill="#2450B5" transform="rotate(-35 9 68)"/><ellipse cx="91" cy="68" rx="14" ry="8" fill="#2450B5" transform="rotate(35 91 68)"/><ellipse cx="50" cy="59" rx="42" ry="34" fill="#2F62C9"/>',
+  u:'<path fill="#DCE9FB" d="M14 70Q50 56 86 70Q74 93 50 93T14 70z"/><path d="M36 82v8M50 84v9M64 82v8" stroke="#A9C4EE" stroke-width="3" stroke-linecap="round"/>',y:[23,54,68]},
+ {g:'<circle cx="19" cy="24" r="15" fill="#23233F"/><circle cx="81" cy="24" r="15" fill="#23233F"/><ellipse cx="50" cy="55" rx="42" ry="38" fill="#F4F6FB"/>',
+  u:'<ellipse cx="31" cy="52" rx="12" ry="14" fill="#23233F" transform="rotate(20 31 52)"/><ellipse cx="69" cy="52" rx="12" ry="14" fill="#23233F" transform="rotate(-20 69 52)"/><ellipse cx="50" cy="65" rx="6" ry="4" fill="#23233F"/>',y:[18,51,73,"#fff"]},
+ {g:'<path fill="#B4521E" d="M14 42L16 2L42 24z"/><path fill="#B4521E" d="M86 42L84 2L58 24z"/><ellipse cx="50" cy="56" rx="40" ry="36" fill="#D9702E"/>',
+  u:'<ellipse cx="50" cy="72" rx="25" ry="18" fill="#FFE3C2"/><ellipse cx="50" cy="61" rx="5" ry="4" fill="#1D1A4B"/>',y:[20,48,69]},
+ {g:'<ellipse cx="22" cy="32" rx="24" ry="25" fill="#E0459B"/><ellipse cx="78" cy="32" rx="24" ry="25" fill="#E0459B"/><ellipse cx="25" cy="74" rx="19" ry="18" fill="#7A2BBF"/><ellipse cx="75" cy="74" rx="19" ry="18" fill="#7A2BBF"/><ellipse cx="50" cy="54" rx="24" ry="33" fill="#FFD23F"/>',
+  u:'<circle cx="17" cy="30" r="8" fill="#FFD23F"/><circle cx="83" cy="30" r="8" fill="#FFD23F"/><path d="M43 24Q40 8 30 5M57 24Q60 8 70 5" fill="none" stroke="#1D1A4B" stroke-width="4" stroke-linecap="round"/>',y:[10,50,62]},
+ {g:'<path d="M36 28V8M64 28V8" stroke="#8A4B17" stroke-width="7"/><circle cx="36" cy="7" r="7" fill="#8A4B17"/><circle cx="64" cy="7" r="7" fill="#8A4B17"/><ellipse cx="11" cy="38" rx="13" ry="8" fill="#F2B632" transform="rotate(20 11 38)"/><ellipse cx="89" cy="38" rx="13" ry="8" fill="#F2B632" transform="rotate(-20 89 38)"/><path fill="#FFCB3D" d="M50 20C80 20 82 42 76 62C73 86 64 96 50 96S27 86 24 62C18 42 20 20 50 20z"/>',
+  u:'<g fill="#B9691F"><circle cx="50" cy="31" r="6"/><circle cx="33" cy="34" r="4"/><circle cx="67" cy="34" r="4"/></g><ellipse cx="50" cy="78" rx="24" ry="16" fill="#FFEBC0"/><circle cx="43" cy="70" r="2.500" fill="#8A4B17"/><circle cx="57" cy="70" r="2.500" fill="#8A4B17"/>',y:[15,51,77]},
+ {g:'<path fill="#6B4430" d="M12 6Q30 12 50 18Q70 12 88 6Q92 30 90 56A40 40 0 0110 56Q8 30 12 6z"/>',
+  u:'<circle cx="31" cy="45" r="18" fill="#FFF3DC"/><circle cx="69" cy="45" r="18" fill="#FFF3DC"/><path fill="#F28A1C" d="M42 56h16l-8 15z"/><path d="M34 80q5 6 10 0M45 80q5 6 10 0M56 80q5 6 10 0" fill="none" stroke="#C79B78" stroke-width="3" stroke-linecap="round"/>',y:[19,46,0,"#1D1A4B",true]},
+ {g:'<ellipse cx="50" cy="52" rx="41" ry="44" fill="#2B2F55"/>',
+  u:'<path fill="#fff" d="M50 34C40 20 18 28 20 50C21 76 36 88 50 88S79 76 80 50C82 28 60 20 50 34z"/><path fill="#F28A1C" d="M38 60Q50 50 62 60Q50 74 38 60z"/><circle cx="29" cy="64" r="5" fill="#F9B4C6"/><circle cx="71" cy="64" r="5" fill="#F9B4C6"/>',y:[15,48,0,"#1D1A4B",true]},
+ {g:'<ellipse cx="13" cy="38" rx="15" ry="20" fill="#C9EBFA" transform="rotate(-25 13 38)"/><ellipse cx="87" cy="38" rx="15" ry="20" fill="#C9EBFA" transform="rotate(25 87 38)"/><ellipse cx="50" cy="57" rx="35" ry="37" fill="#FFCB1F"/>',
+  u:'<path fill="#1D1A4B" d="M24 32Q50 12 76 32L80 40Q50 24 20 40z"/><path d="M40 21Q38 8 28 5M60 21Q62 8 72 5" fill="none" stroke="#1D1A4B" stroke-width="4" stroke-linecap="round"/><circle cx="28" cy="67" r="6" fill="#F79A3E"/><circle cx="72" cy="67" r="6" fill="#F79A3E"/>',y:[16,54,67]}
+];
+const hayvan=(h,ruh="n")=>{const a=HAYVAN[h%8];return `<svg class="hy ${ruh}" viewBox="-8 -8 116 116" aria-hidden="true"><g stroke="#fff" stroke-width="11" stroke-linejoin="round" fill="#fff">${a.g.replace(/stroke="[^"]*" stroke-width="[^"]*"/g,'stroke="#fff" stroke-width="18"')}</g>${a.g}${a.u}${yuz(ruh,a.y)}</svg>`};
+const cizgi=(i,w=3.5)=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${i}</svg>`;
+// Hep birlikte oynarken her şıkkın parmak sayısı
+const el=n=>`<svg viewBox="0 0 48 48" aria-hidden="true" fill="#fff">${[13,20,27,34].map((x,i)=>i<n?`<rect x="${x}" y="${[9,5,5,9][i]}" width="6" height="26" rx="3"/>`:`<rect x="${x}" y="22" width="6" height="8" rx="3"/>`).join("")}<path d="M13 26h27v8a11 11 0 01-11 11h-5a11 11 0 01-9-5L6 31a3 3 0 015-4z"/></svg>`;
+const IKON={
+  sesAcik:'<path d="M6 18h8l11-9v30l-11-9H6zM32 17a10 10 0 010 14M37 11a18 18 0 010 26"/>',
+  sesKapali:'<path d="M6 18h8l11-9v30l-11-9H6zM33 18l10 12M43 18L33 30"/>',
+  tam:'<path d="M7 18V7h11M30 7h11v11M41 30v11H30M18 41H7V30"/>',
+  dogru:'<path d="M9 25l11 11L40 13"/>',yanlis:'<path d="M12 12l24 24M36 12L12 36"/>',
+  yildiz:'<path d="M24 5l5.500 12.500L43 19 33 28l3 14-12-7-12 7 3-14L5 19l13.500-1.500z"/>'
+};
+
+const app=document.getElementById("app");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const karistir=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const oku=(k,d)=>{try{return JSON.parse(localStorage.getItem("yarisma."+k))||d}catch(e){return d}};
+const yaz=(k,v)=>{try{localStorage.setItem("yarisma."+k,JSON.stringify(v))}catch(e){}};
+const azHareket=()=>window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+const ayar=Object.assign({kim:"takim",tur:"sira",sure:20,seviye:0,kisiSoru:5,ortakSoru:15,ses:true,takim:TAKIM_ADLARI.slice(0,4),kisi:[]},oku("ayar",{}));
+// İlk sürümde isimler düz yazıydı; maskotlu biçime çevir
+const ESKI={Yunuslar:"Balinalar",Sincaplar:"Tilkiler"};
+for(const k of ["takim","kisi"])ayar[k]=ayar[k].map(a=>k==="takim"&&ESKI[a]||a).map((a,i)=>typeof a==="string"?{ad:a,h:k==="takim"&&TAKIM_ADLARI.includes(a)?TAKIM_ADLARI.indexOf(a):i%8}:a);
+const kayitliOyun=()=>{const o=oku("oyun",null);if(!o||o.no>=o.toplam)return null;o.yarisan.forEach((y,i)=>{if(y.h===undefined)y.h=i%8});return o};
+let sorulan=new Set(oku("sorulan",[]));   // Aynı soru ikinci sınıfta da tekrar çıkmasın diye hatırlanır
+let oyun=null, soru=null, sayac=null, cark=null, uyari="", bitirOnay=false;
+
+/* ---------- Ses ---------- */
+let ac=null;
+const nota=(f,t,s,tip)=>{
+  if(!ayar.ses)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==="suspended")ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain(),b=ac.currentTime+t;
+    o.type=tip||"triangle";o.frequency.value=f;
+    g.gain.setValueAtTime(.25,b);g.gain.exponentialRampToValueAtTime(.001,b+s);
+    o.connect(g);g.connect(ac.destination);o.start(b);o.stop(b+s);
+  }catch(e){}
+};
+const SES={
+  basla:()=>{nota(523,0,.15);nota(659,.12,.2)},
+  dokun:()=>nota(587,0,.08),
+  tik:()=>nota(880,0,.08,"square"),
+  dogru:()=>[523,659,784,1047].forEach((f,i)=>nota(f,i*.1,.3)),
+  yanlis:()=>{nota(294,0,.25);nota(220,.2,.45)},
+  kursu:()=>[.3,1.3].forEach((t,i)=>nota(392+i*98,t,.4)),
+  bitis:()=>[523,523,523,698,880,784,880,1047].forEach((f,i)=>nota(f,i*.17,.4))
+};
+
+/* ---------- Oyun akışı ---------- */
+const kaydet=()=>yaz("oyun",oyun);
+const kalemHtml=()=>'<div class="kalem" aria-hidden="true"><i class="silgi"></i><i class="halka"></i><i class="govde" id="govde"></i><i class="uc"></i></div>';
+const toplam=()=>ayar.tur==="sira"?ayar.kisiSoru*ayar[ayar.kim].length:ayar.ortakSoru;
+const siradaki=()=>oyun.no%oyun.yarisan.length;
+
+function basla(){
+  oyun={kim:ayar.kim,tur:ayar.tur,sure:ayar.sure,seviye:ayar.seviye,no:0,toplam:toplam(),
+    yarisan:ayar[ayar.kim].map((a,i)=>({ad:a.ad.trim()||(i+1)+(ayar.kim==="takim"?". Takım":". Oyuncu"),h:a.h,puan:0}))};
+  SES.basla();kaydet();kategori();
+}
+function surpriz(){
+  const k=Math.floor(Math.random()*KATEGORILER.length),g=app.querySelector(".katlar");
+  if(azHareket())return soruSec(k);
+  g.classList.add("don");
+  let adim=0;const son=8+k;                 // kutular üzerinde dolaşıp k'da durur
+  const ilerle=()=>{
+    const t=g.querySelectorAll(".kat");t.forEach(x=>x.classList.remove("isik"));
+    t[adim%8].classList.add("isik");SES.dokun();
+    if(adim++<son)cark=setTimeout(ilerle,70+adim*7);else cark=setTimeout(()=>soruSec(k),700);
+  };
+  ilerle();
+}
+function soruSec(k){
+  const uygun=KATEGORILER[k].sorular.map((s,i)=>({s,id:k+":"+i})).filter(x=>!oyun.seviye||x.s[0]===oyun.seviye);
+  let kalan=uygun.filter(x=>!sorulan.has(x.id));
+  if(!kalan.length){uygun.forEach(x=>sorulan.delete(x.id));kalan=uygun}
+  const x=kalan[Math.floor(Math.random()*kalan.length)];
+  sorulan.add(x.id);yaz("sorulan",[...sorulan]);
+  soru={k,metin:x.s[1],dogru:x.s[2],siklar:karistir(x.s.slice(2)),kalan:oyun.sure*1000,evre:"oku",secilen:null,bilen:[],kazanc:0};
+  soruEkrani();
+}
+function sureyiBaslat(){soru.evre="sure";soru.ilk=true;SES.basla();soruEkrani();soru.ilk=false;calistir()}
+function calistir(){
+  clearInterval(sayac);
+  let son=performance.now(),sn=Math.ceil(soru.kalan/1000);
+  sayac=setInterval(()=>{
+    const t=performance.now();soru.kalan-=t-son;son=t;
+    const y=Math.max(0,Math.ceil(soru.kalan/1000));
+    if(y!==sn){sn=y;if(y>0&&y<=5)SES.tik()}
+    sureGoster();
+    if(soru.kalan<=0){soru.kalan=0;cevapla(null)}
+  },100);
+}
+function sureGoster(){
+  const s=Math.max(0,Math.ceil(soru.kalan/1000)),b=document.getElementById("sn"),g=document.getElementById("govde");
+  if(b){b.textContent=s;b.classList.toggle("az",s<=5)}
+  if(g)g.style.width="calc((100% - 94px) * "+Math.max(0,soru.kalan/(oyun.sure*1000))+")";
+}
+function durdur(){soru.evre="dur";clearInterval(sayac);soruEkrani()}
+function devam(){soru.evre="sure";soruEkrani();calistir()}
+function cevapla(sik){
+  clearInterval(sayac);
+  soru.evre="cevap";soru.secilen=sik;soru.kazanc=0;
+  if(oyun.tur==="sira"){
+    if(sik===soru.dogru){
+      // Doğru cevap 100 puan, hızlı cevaba en çok 50 puan ek
+      soru.kazanc=100+Math.round(5*soru.kalan/(oyun.sure*1000))*10;
+      oyun.yarisan[siradaki()].puan+=soru.kazanc;SES.dogru();konfeti(26);
+    }else SES.yanlis();
+  }else SES.dogru();
+  soruEkrani();
+}
+function geriAl(){
+  konfetiSil();
+  oyun.yarisan[siradaki()].puan-=soru.kazanc;
+  soru.kazanc=0;soru.secilen=null;soru.evre="dur";soruEkrani();
+}
+function bildi(i){
+  const v=soru.bilen.indexOf(i);
+  if(v<0){soru.bilen.push(i);oyun.yarisan[i].puan+=100}else{soru.bilen.splice(v,1);oyun.yarisan[i].puan-=100}
+  SES.dokun();soruEkrani();
+}
+function hepsi(){
+  const tam=soru.bilen.length===oyun.yarisan.length;
+  oyun.yarisan.forEach((y,i)=>{if(soru.bilen.includes(i)===tam)bildi(i)});
+}
+function sonraki(){oyun.no++;soru=null;kaydet();oyun.no>=oyun.toplam?bitti():kategori()}
+function bitti(){
+  sonuc();SES.kursu();
+  setTimeout(()=>{if(ekran===sonuc){SES.bitis();konfeti(80)}},azHareket()?0:2500);
+}
+
+/* ---------- Ekranlar ---------- */
+let ekran=null, sonAnahtar="";
+function ciz(f,anahtar,html){
+  const id=document.activeElement&&document.activeElement.id;
+  ekran=f;app.className=anahtar===sonAnahtar?"":"gir";sonAnahtar=anahtar;
+  const p=app.querySelector(".panel"),y=p?p.scrollTop:0;
+  app.innerHTML=html;document.body.className=f===acilis||f===sonuc?"":"sade";
+  if(!app.className){const q=app.querySelector(".panel");if(q)q.scrollTop=y;const o=id&&document.getElementById(id);if(o)o.focus({preventScroll:true})}
+}
+app.style.height="100%";
+const secenek=(ad,liste)=>'<div class="sec">'+liste.map(([v,t])=>`<button id="o-${ad}-${v}" data-ayar="${ad}" data-v="${v}" aria-pressed="${v===ayar[ad]}">${t}</button>`).join("")+"</div>";
+const kart=(ad,v,resim,b,p)=>`<button class="kart" id="o-${ad}-${v}" data-ayar="${ad}" data-v="${v}" aria-pressed="${v===ayar[ad]}">${resim}<div><h3>${b}</h3><p>${p}</p></div></button>`;
+const ikonlar=()=>`<button class="d ikon" data-is="ses" aria-label="${ayar.ses?"Sesi kapat":"Sesi aç"}" title="${ayar.ses?"Sesi kapat":"Sesi aç"}">${cizgi(ayar.ses?IKON.sesAcik:IKON.sesKapali,4)}</button><button class="d ikon" data-is="tam" aria-label="Tam ekran" title="Tam ekran">${cizgi(IKON.tam,4)}</button>`;
+const ustBar=()=>`<div class="ust"><b>Soru ${oyun.no+1} / ${oyun.toplam}</b><div class="ilerle" aria-hidden="true"><i style="width:${Math.max(3,oyun.no/oyun.toplam*100)}%"></i></div>${ikonlar()}<button class="d bitir${bitirOnay?" sor":""}" data-is="bitir">${bitirOnay?"Emin misiniz? Bitir":"Bitir"}</button></div>`;
+const konus=(h,ruh,m)=>`<div class="konus">${hayvan(h,ruh)}<div class="balon" role="status">${m}</div></div>`;
+const cipler=(liste,simdi)=>`<div class="kalabalik">${liste.map((y,i)=>`<span class="cip${i===simdi?" simdi":""}">${hayvan(y.h)}${esc(y.ad)} <b>${y.puan}</b></span>`).join("")}</div>`;
+const kadro=simdi=>oyun.yarisan.length>8?cipler(oyun.yarisan,simdi):`<div class="kadro">${oyun.yarisan.map((y,i)=>`<div class="fig${i===simdi?" simdi":""}">${hayvan(y.h,i===simdi?"h":"n")}<span>${esc(y.ad)}<b>${y.puan}</b></span></div>`).join("")}</div>`;
+
+function acilis(){
+  let n=0;
+  const satir=s=>`<span class="satir">${[...s].map(c=>`<span class="harf" style="background:${[...SIK_RENK,"#C2410C"][n%5]};animation-delay:${n++*.05}s">${c}</span>`).join("")}</span>`;
+  ciz(acilis,"acilis",`<div class="ekran acilis"><h1 aria-label="Bilgi Yarışması"><span aria-hidden="true">${satir("Bilgi")}${satir("Yarışması")}</span></h1>
+    <div class="sira"><button class="d ana" data-is="kur">Oyna</button>${kayitliOyun()?'<button class="d" data-is="surdur">Yarım kalan yarışmaya dön</button>':""}</div>
+    <div class="suru">${HAYVAN.map((_,i)=>hayvan(i,i%3===1?"h":"n").replace("<svg",`<svg style="animation-delay:${.5+i*.07}s"`)).join("")}</div></div>`);
+}
+function kimler(){
+  const t=ayar.kim==="takim",liste=ayar[ayar.kim],yer=liste.length<EN_COK[ayar.kim];
+  ciz(kimler,"kimler",`<div class="ekran kurulum"><div class="baslik"><h1>Kim yarışıyor?</h1><span>Adım 1 / 2</span></div>
+    <section class="panel"><div class="ikili">${kart("kim","takim",hayvan(1,"h"),"Takımlar","Sınıfı gruplara ayırın")}${kart("kim","kisi",hayvan(6,"h"),"Kişiler","Herkes kendi adına yarışsın")}</div>
+      <h2>${t?"Takımlar":"Yarışmacılar"}</h2>
+      ${!t&&yer?'<form class="ekle" id="isimForm"><input id="yeniAd" placeholder="Elif, Can, Zeynep" aria-label="Eklenecek isimler, virgülle ayırın" autocomplete="off"><button class="d">Ekle</button></form>':""}
+      <div class="adlar">${liste.map((a,i)=>`<div class="ad"><button data-hayvan="${i}" aria-label="Hayvanı değiştir" title="Hayvanı değiştir">${hayvan(a.h)}</button><input id="ad${i}" data-ad="${i}" value="${esc(a.ad)}" maxlength="24" aria-label="${i+1}. ${t?"takımın":"yarışmacının"} adı" autocomplete="off">${t&&liste.length<=2?"":`<button class="sil" data-sil="${i}" aria-label="${esc(a.ad)} sil">×</button>`}</div>`).join("")}
+      ${t&&yer?'<button class="yeni" data-is="takimEkle">+ Takım ekle</button>':""}</div>
+      ${!t&&!liste.length?"<p>İsimleri virgülle ayırarak hepsini bir kerede ekleyebilirsiniz.</p>":""}</section>
+    <div class="altlik"><button class="d" data-is="ana">Geri</button><p role="status"${uyari?' class="uyari"':""}>${uyari||(t?"İsme ya da hayvana dokunup değiştirebilirsiniz":liste.length?liste.length+" yarışmacı":"")}</p><button class="d ana" data-is="kurallar">Devam</button></div></div>`);
+}
+function kurallar(){
+  const t=ayar.kim==="takim",s=ayar.tur==="sira";
+  ciz(kurallar,"kurallar",`<div class="ekran kurulum"><div class="baslik"><h1>Nasıl oynayalım?</h1><span>Adım 2 / 2</span></div>
+    <section class="panel"><div class="ikili">${kart("tur","sira",hayvan(5,"h"),"Sırayla","Sırası gelen söyler, siz o şıkka dokunursunuz")}${kart("tur","ortak",el(3).replace('fill="#fff"','fill="#D9702E"'),"Hep birlikte","Herkes parmakla gösterir, siz bilenleri işaretlersiniz")}</div>
+      <h2>Soru süresi</h2>${secenek("sure",SURELER.map(x=>[x,x+" sn"]))}
+      <h2>Sınıf</h2>${secenek("seviye",[[0,"Karışık"],[1,"1. ve 2. sınıf"],[2,"3. ve 4. sınıf"]])}
+      <h2>${s?(t?"Takım başına soru":"Kişi başına soru"):"Toplam soru"}</h2>${s?secenek("kisiSoru",KISI_SORU.map(x=>[x,x])):secenek("ortakSoru",ORTAK_SORU.map(x=>[x,x]))}</section>
+    <div class="altlik"><button class="d" data-is="kur">Geri</button><p>Toplam ${toplam()} soru</p><button class="d ana" data-is="basla">Yarışmayı başlat</button></div></div>`);
+}
+function kategori(){
+  konfetiSil();
+  const sira=oyun.tur==="sira",y=oyun.yarisan[siradaki()],tk=oyun.kim!=="kisi";
+  ciz(kategori,"kat"+oyun.no,`<div class="ekran">${ustBar()}
+    <div style="display:flex">${sira?konus(y.h,"h",`${esc(y.ad)}, sıra ${tk?"sizde":"sende"}!<small>Bir kategori ${tk?"seçin":"seç"}</small>`):konus(BAYKUS,"h","Hangi kategoriden soralım?")}</div>
+    <div class="katlar">${KATEGORILER.map((k,i)=>`<button class="kat" data-kat="${i}" style="background:${k.renk}">${cizgi(k.ikon)}${esc(k.ad)}</button>`).join("")}
+    <button class="kat" data-is="surpriz" style="background:#1D1A4B">${cizgi(IKON.yildiz)}Sürpriz</button></div>
+    ${kadro(sira?siradaki():-1)}</div>`);
+}
+function soruEkrani(){
+  const k=KATEGORILER[soru.k],sira=oyun.tur==="sira",y=oyun.yarisan[siradaki()],e=soru.evre,bitti=e==="cevap",tk=oyun.kim!=="kisi",ad=esc(y.ad);
+  const h=sira?y.h:BAYKUS;let alt="";
+  if(e==="oku")alt=konus(h,"n",sira?`${ad}, hazır ${tk?"mısınız":"mısın"}?`:"Herkes hazır mı?")+'<button class="d ana" data-is="sure">Süreyi başlat</button>';
+  else if(!bitti){
+    const bos=soru.kalan<=0;
+    alt=konus(h,"n",e==="dur"?(bos?"Söylenen şıkka dokunun":"Süre durdu"):sira?`Cevabı${tk?"nız":"n"} ne?`:"Düşün, süre bitince parmağınla göster!")+'<div class="sira">'
+      +(e==="dur"?(bos?"":'<button class="d" data-is="devam">Devam et</button>'):'<button class="d" data-is="dur">Süreyi durdur</button>')
+      +(sira?(bos?'<button class="d" data-is="goster">Cevap yok</button>':""):'<button class="d ana" data-is="goster">Cevabı göster</button>')+"</div>";
+  }else{
+    const ileri=`<button class="d ana" data-is="sonraki">${oyun.no+1>=oyun.toplam?"Sonuçları göster":"Sıradaki soru"}</button>`;
+    if(sira)alt=(soru.kazanc?konus(h,"h",`Doğru! +${soru.kazanc} puan`):konus(h,"s",`${soru.secilen===null?"Süre bitti!":"Olsun, güzel denemeydi!"}<small>Doğru cevap: ${esc(soru.dogru)}</small>`))
+      +`<div class="sira"><button class="d" data-is="geri">Yanlış dokundum</button>${ileri}</div>`;
+    else{
+      const cok=oyun.yarisan.length>8;
+      alt=`<div class="bilenler">${oyun.yarisan.map((o,i)=>{const b=soru.bilen.includes(i);return `<button class="${cok?"cip":"kim"}" data-bildi="${i}" aria-pressed="${b}">${hayvan(o.h,b?"h":"n")}<span>${esc(o.ad)}${b?" +100":""}</span></button>`}).join("")}</div>
+        <p style="flex:1 1 260px;font-weight:800;font-size:clamp(18px,2vw,28px);line-height:1.15">Doğru bilenlere dokunun</p><div class="sira"><button class="d" data-is="hepsi">${soru.bilen.length===oyun.yarisan.length?"Hiçbiri":"Hepsi bildi"}</button>${ileri}</div>`;
+    }
+  }
+  ciz(soruEkrani,"soru"+oyun.no+e,`<div class="ekran${e==="sure"?" akiyor":""}">${ustBar()}
+    <div class="sure">${kalemHtml()}<div class="sn" id="sn"></div></div>
+    <section class="soru"><span style="background:${k.renk}">${cizgi(k.ikon,4)}${esc(k.ad)}</span><h2>${esc(soru.metin)}</h2></section>
+    ${e==="oku"?"":`<div class="siklar${soru.ilk?" yeniacik":""}${bitti&&!sira?" dar":""}">${soru.siklar.map((s,i)=>{
+      const d=s===soru.dogru,sec=s===soru.secilen;
+      return `<button class="sik${bitti?d?" bu":sec?"":" soluk":""}" data-sik="${i}" style="background:${bitti?d?"#0B7A3E":sec?"#D3202F":"#6C84B3":SIK_RENK[i]}"${bitti||!sira?" disabled":""}><span>${HARF[i]}</span>${esc(s)}${bitti?d?cizgi(IKON.dogru,7):sec?cizgi(IKON.yanlis,7):"":sira?"":el(i+1)}</button>`}).join("")}</div>`}
+    <div class="alt">${alt}</div></div>`);
+  sureGoster();
+}
+function sonuc(){
+  const basamak=[...new Set(oyun.yarisan.map(y=>y.puan))].sort((a,b)=>b-a);
+  const grup=p=>oyun.yarisan.filter(y=>y.puan===p);
+  const boy=["30vh","21vh","14vh"],renk=["#D3202F","#1457D9","#7A2BBF"];
+  const kutu=i=>{
+    if(basamak[i]===undefined)return "<span></span>";
+    const g=grup(basamak[i]);
+    return `<div class="bas y${i+1}"><div class="hys${g.length>1?" cok":""}">${g.slice(0,4).map(y=>hayvan(y.h,"h")).join("")}</div><strong>${g.length>6?g.slice(0,5).map(y=>esc(y.ad)).join(", ")+` ve ${g.length-5} kişi daha`:g.map(y=>esc(y.ad)).join(", ")}</strong><div class="blok" style="background:${renk[i]};height:${boy[i]}">${i+1}<span>${basamak[i]} puan</span></div></div>`;
+  };
+  const kalan=oyun.yarisan.filter(y=>basamak.indexOf(y.puan)>2).sort((a,b)=>b.puan-a.puan);
+  ciz(sonuc,"sonuc"+oyun.no,`<div class="ekran sonuc"><div class="ust">${ikonlar()}</div>
+    <h1>Hepinize kocaman alkış!</h1><p class="gec">${grup(basamak[0]).length>1?"Birincilikte eşitlik var. Bir tur daha oynayabilirsiniz.":`Birinci: ${esc(grup(basamak[0])[0].ad)}`}</p>
+    <div class="kursu">${kutu(1)}${kutu(0)}${kutu(2)}</div>
+    ${kalan.length?cipler(kalan,-1):""}
+    <div class="sira"><button class="d" data-is="uzat">Bir tur daha</button><button class="d ana" data-is="yeni">Yeni yarışma</button></div></div>`);
+}
+const konfetiSil=()=>document.querySelectorAll(".konfeti").forEach(k=>k.remove());
+function konfeti(n){
+  if(azHareket())return;
+  const r=[...SIK_RENK,"#fff","#FFCB1F"];
+  for(let i=0;i<n;i++){
+    const d=document.createElement("i");d.className="konfeti";
+    d.style.cssText=`left:${Math.random()*98}%;background:${r[i%6]};animation-delay:${Math.random()*n/40}s`;
+    d.onanimationend=()=>d.remove();document.body.appendChild(d);
+  }
+}
+
+/* ---------- Dokunma ve klavye ---------- */
+const ISLER={
+  basla,sure:sureyiBaslat,dur:durdur,devam,geri:geriAl,goster:()=>cevapla(null),sonraki,hepsi,surpriz,
+  ana:acilis,kur:kimler,
+  kurallar(){if(ayar[ayar.kim].length<2){uyari="Devam etmek için en az 2 isim ekleyin";return kimler()}kurallar()},
+  surdur(){oyun=kayitliOyun();oyun?kategori():acilis()},
+  bitir(){if(!bitirOnay){bitirOnay=true;ekran();return}bitirOnay=false;clearInterval(sayac);oyun.toplam=oyun.no;soru=null;kaydet();bitti()},
+  yeni(){konfetiSil();oyun=null;yaz("oyun",null);acilis()},
+  uzat(){
+    // Yarıda bitirildiyse sıra baştan başlasın diye tam tura yuvarlanır
+    const n=oyun.yarisan.length;
+    if(oyun.tur==="sira"){oyun.no=Math.ceil(oyun.no/n)*n;oyun.toplam=oyun.no+n}else oyun.toplam=oyun.no+1;
+    kaydet();kategori();
+  },
+  ses(){ayar.ses=!ayar.ses;yaz("ayar",ayar);ekran()},
+  tam(){try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(p)p.catch(()=>{})}catch(e){}},
+  takimEkle(){const h=bosHayvan(0);ayar.takim.push({ad:TAKIM_ADLARI[h],h});yaz("ayar",ayar);kimler()}
+};
+const bosHayvan=bas=>{for(let i=0;i<8;i++){const h=(bas+i)%8;if(!ayar.takim.some(t=>t.h===h))return h}return bas%8};
+app.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const d=b.dataset;
+  clearTimeout(cark);const donuyor=app.querySelector(".katlar.don");
+  if(d.is!=="bitir")bitirOnay=false;
+  uyari="";
+  if(d.is)ISLER[d.is]();
+  else if(d.ayar){ayar[d.ayar]=isNaN(d.v)?d.v:Number(d.v);yaz("ayar",ayar);SES.dokun();ekran()}
+  else if(d.hayvan){
+    const a=ayar[ayar.kim][d.hayvan],eski=a.h;
+    a.h=ayar.kim==="takim"?bosHayvan(eski+1):(eski+1)%8;
+    if(ayar.kim==="takim"&&a.ad===TAKIM_ADLARI[eski])a.ad=TAKIM_ADLARI[a.h];
+    yaz("ayar",ayar);SES.dokun();kimler();
+  }
+  else if(d.sil){ayar[ayar.kim].splice(d.sil,1);yaz("ayar",ayar);kimler()}
+  else if(d.kat)soruSec(Number(d.kat));
+  else if(d.sik&&(soru.evre==="sure"||soru.evre==="dur"))cevapla(soru.siklar[d.sik]);
+  else if(d.bildi)bildi(Number(d.bildi));
+  if(donuyor&&app.contains(donuyor))donuyor.classList.remove("don");
+});
+app.addEventListener("input",e=>{const i=e.target.dataset.ad;if(i!==undefined){ayar[ayar.kim][i].ad=e.target.value;yaz("ayar",ayar)}});
+app.addEventListener("submit",e=>{
+  e.preventDefault();
+  const n=ayar.kisi.length;
+  const yeni=document.getElementById("yeniAd").value.split(/[,\n]/).map(s=>s.trim().slice(0,24)).filter(Boolean).map((ad,i)=>({ad,h:(n+i)%8}));
+  ayar.kisi=ayar.kisi.concat(yeni).slice(0,EN_COK.kisi);uyari="";yaz("ayar",ayar);kimler();
+  const g=document.getElementById("yeniAd");if(g)g.focus();
+});
+document.addEventListener("keydown",e=>{
+  if(e.target.closest("input,button")||e.ctrlKey||e.metaKey||e.altKey||e.repeat||ekran!==soruEkrani)return;
+  const i="abcd1234".indexOf(e.key.toLowerCase());
+  if(e.key===" "||e.key==="Enter"){
+    e.preventDefault();
+    if(soru.evre==="oku")sureyiBaslat();
+    else if(soru.evre==="cevap")sonraki();
+    else if(oyun.tur==="ortak")cevapla(null);
+  }else if(i>=0&&e.key.length===1&&oyun.tur==="sira"&&(soru.evre==="sure"||soru.evre==="dur"))cevapla(soru.siklar[i%4]);
+});
+acilis();
+}
+</script>
+</body>
+</html>
