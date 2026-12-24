@@ -571,19 +571,29 @@ function basla(){
     yarisan:ayar[ayar.kim].map((a,i)=>({ad:a.ad.trim()||(i+1)+(ayar.kim==="takim"?". Takım":". Oyuncu"),h:a.h,puan:0}))};
   SES.basla();kaydet();kategori();
 }
+// Sürpriz sırası: 8 kategori karıştırılıp bir torbaya konur, hepsi çıkmadan torba yenilenmez.
+// Böylece sıra tahmin edilemez, aynı kategori de üst üste gelmez.
+function torbadanSec(){
+  if(!oyun.torba||!oyun.torba.length)oyun.torba=karistir(KATEGORILER.map((_,i)=>i));
+  const t=oyun.torba.filter(k=>k!==oyun.sonKat);
+  return t.length?t[0]:karistir(KATEGORILER.map((_,i)=>i).filter(k=>k!==oyun.sonKat))[0];
+}
 function surpriz(){
-  const k=Math.floor(Math.random()*KATEGORILER.length),g=app.querySelector(".katlar");
+  const k=torbadanSec(),g=app.querySelector(".katlar");
   if(azHareket())return soruSec(k);
   g.classList.add("don");
-  let adim=0;const son=8+k;                 // kutular üzerinde dolaşıp k'da durur
+  const yol=[k];                            // ışığın yolu sondan başa kurulur: karışık atlar, k'da durur
+  while(yol.length<13){const h=Math.floor(Math.random()*KATEGORILER.length);if(h!==yol[0])yol.unshift(h)}
+  let adim=0;
   const ilerle=()=>{
     const t=g.querySelectorAll(".kat");t.forEach(x=>x.classList.remove("isik"));
-    t[adim%8].classList.add("isik");SES.dokun();
-    if(adim++<son)cark=setTimeout(ilerle,70+adim*7);else cark=setTimeout(()=>soruSec(k),700);
+    t[yol[adim]].classList.add("isik");SES.dokun();
+    if(++adim<yol.length)cark=setTimeout(ilerle,80+adim*12);else cark=setTimeout(()=>soruSec(k),800);
   };
   ilerle();
 }
 function soruSec(k){
+  oyun.sonKat=k;if(oyun.torba)oyun.torba=oyun.torba.filter(t=>t!==k);
   const uygun=KATEGORILER[k].sorular.map((s,i)=>({s,id:k+":"+i})).filter(x=>!oyun.seviye||x.s[0]===oyun.seviye);
   let kalan=uygun.filter(x=>!sorulan.has(x.id));
   if(!kalan.length){uygun.forEach(x=>sorulan.delete(x.id));kalan=uygun}
